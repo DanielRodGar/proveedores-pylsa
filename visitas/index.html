@@ -151,7 +151,7 @@
       </details>
     </div>
   </div>
-  <p class="version">Versión 15</p>
+  <p class="version">Versión 16</p>
 </main>
 
 <input type="file" id="archivo" accept="image/*" capture="environment" style="display:none">
@@ -456,7 +456,8 @@ async function enviar(coords) {
       caja = 'estadoLlegada';
     }
     pendiente = null;
-    estado(caja, 'ok', `${p.tipo === 'LLEGADA' ? 'Llegada' : 'Salida'} registrada a las ${String(res.hora).slice(0, 5)}` +
+    if (res.repetido) estado(caja, 'mal', `Salida registrada a las ${String(res.hora).slice(0, 5)}. ⚠️ ${res.repetido}`);
+    else estado(caja, 'ok', `${p.tipo === 'LLEGADA' ? 'Llegada' : 'Salida'} registrada a las ${String(res.hora).slice(0, 5)}` +
       (p.tipo === 'LLEGADA' ? '. Al terminar, registra la salida.' : '.'));
     await cargar();
   } catch (e) {
