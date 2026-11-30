@@ -73,8 +73,9 @@
     </div>
 
     <div class="tarjeta">
-      <div class="contador"><b id="nHoy">0</b><span>visitas hoy · mínimo <span id="nMin">0</span></span></div>
+      <div class="contador"><b id="nSem">0</b><span>de <b id="nMeta" style="font-size:inherit">10</b> prospecciones esta semana</span></div>
       <div class="barra"><i id="barra"></i></div>
+      <div id="avance" style="font-size:13px;color:var(--gris);margin-top:8px"></div>
     </div>
 
     <div class="tarjeta" id="formLlegada">
@@ -85,8 +86,8 @@
       <input id="cliente" autocomplete="off" placeholder="Nombre del negocio">
       <label for="motivo">Motivo</label>
       <select id="motivo">
-        <option>Venta</option><option>Seguimiento de cotización</option><option>Cobranza</option>
-        <option>Prospección</option><option>Entrega / incidencia</option><option>Otro</option>
+        <option selected>Prospección</option><option>Venta</option><option>Seguimiento de cotización</option>
+        <option>Cobranza</option><option>Entrega / incidencia</option><option>Otro</option>
       </select>
       <div class="instruccion">🤳 <b>Foto de llegada:</b> tómate una <b>selfie con la fachada del negocio</b> de fondo. Que se vea tu cara y el letrero o la entrada.</div>
       <div style="margin-top:14px"><button class="primario" id="btnLlegada">🤳 Selfie en la fachada y registrar llegada</button></div>
@@ -150,7 +151,7 @@
       </details>
     </div>
   </div>
-  <p class="version">Versión 14</p>
+  <p class="version">Versión 15</p>
 </main>
 
 <input type="file" id="archivo" accept="image/*" capture="environment" style="display:none">
@@ -182,9 +183,12 @@ async function cargar() {
 
 function pintar() {
   const hoy = datos.hoy || [];
-  $('nHoy').textContent = hoy.length;
-  $('nMin').textContent = datos.minimo || 0;
-  $('barra').style.width = Math.min(100, datos.minimo ? hoy.length / datos.minimo * 100 : 0) + '%';
+  const sem = datos.prospecciones_semana || 0, meta = datos.meta_semana || 10;
+  $('nSem').textContent = sem;
+  $('nMeta').textContent = meta;
+  $('barra').style.width = Math.min(100, sem / meta * 100) + '%';
+  $('avance').textContent = (sem >= meta ? '¡Meta de la semana cumplida! ' : `Te faltan ${meta - sem} para la meta (cuenta de lunes a sábado). `) +
+    `Hoy: ${hoy.length} ${hoy.length === 1 ? 'visita' : 'visitas'}. Solo cuentan las prospecciones cerradas con salida.`;
   $('listaHoy').innerHTML = hoy.length ? hoy.map(v => `
     <div class="visita"><div>
       <div class="cli">${esc(v.cliente)}</div>
