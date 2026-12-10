@@ -151,7 +151,7 @@
       </details>
     </div>
   </div>
-  <p class="version">Versión 16</p>
+  <p class="version">Versión 17</p>
 </main>
 
 <input type="file" id="archivo" accept="image/*" capture="environment" style="display:none">
@@ -295,7 +295,7 @@ $('btnPermisos').onclick = pedirPermisos;
 function esCapturaDePantalla(img) {
   const dpr = window.devicePixelRatio || 1;
   const a = Math.round(screen.width * dpr), b = Math.round(screen.height * dpr);
-  const w = img.naturalWidth, h = img.naturalHeight;
+  const w = img.w, h = img.h;
   return (Math.abs(w - a) <= 2 && Math.abs(h - b) <= 2) || (Math.abs(w - b) <= 2 && Math.abs(h - a) <= 2);
 }
 async function tieneDatosDeCamara(file) {
@@ -305,22 +305,37 @@ async function tieneDatosDeCamara(file) {
     return t.includes('Exif') || /heic|heif|ftyp/i.test(t.slice(0, 64));
   } catch (e) { return true; }
 }
-function leerImagen(file) {
+function cargarImagen(file) {
   return new Promise((ok, mal) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => { ok(img); setTimeout(() => URL.revokeObjectURL(url), 1000); };
-    img.onerror = () => mal(new Error('No se pudo leer la foto. Vuelve a tomarla.'));
+    img.onerror = () => mal(new Error('No se pudo leer la foto. Libera espacio en el teléfono, cierra otras apps y vuelve a tomarla.'));
     img.src = url;
   });
+}
+// Lee la foto ya reducida (máx. 1280 px) para no agotar la memoria en teléfonos sencillos
+async function leerImagen(file) {
+  const img = await cargarImagen(file);
+  const w = img.naturalWidth, h = img.naturalHeight;
+  let fuente = img;
+  if (window.createImageBitmap && Math.max(w, h) > 1280) {
+    try {
+      const opc = w >= h ? { resizeWidth: 1280 } : { resizeHeight: 1280 };
+      fuente = await createImageBitmap(file, { ...opc, resizeQuality: 'medium', imageOrientation: 'from-image' });
+      img.src = '';
+    } catch (e) { fuente = img; }
+  }
+  return { fuente, w, h };
 }
 
 function sellar(img, coords, texto) {
   const c = $('lienzo');
-  const w = img.naturalWidth, h = img.naturalHeight;
+  const src = img.fuente;
+  const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
   const escala = Math.min(1, 1280 / Math.max(w, h));
   c.width = Math.round(w * escala); c.height = Math.round(h * escala);
   const g = c.getContext('2d');
-  g.drawImage(img, 0, 0, c.width, c.height);
+  g.drawImage(src, 0, 0, c.width, c.height);
   const lineas = [
     `${datos.vendedor} · ${texto}`,
     new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }),
